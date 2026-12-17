@@ -42,8 +42,8 @@ function ZipItemNames(ZipNam: TFilename): string; //return archive file ID of a 
 
 procedure XorStream(AStream: TMemoryStream; key: longint = $ABCD);
 // simple encryption for a stream,
-//  1. encrypt: call xorStream before Saving Zipper.SaveToFile
-//  2. decrypt: call xorStream after memorystream.loadfromfile
+//  1. encrypt: call xorStream before Saving Zipper.Entries.AddFile(...);
+//  2. decrypt: call xorStream after TUzip32.Extrqct2Stream(...)
 
 implementation
 
