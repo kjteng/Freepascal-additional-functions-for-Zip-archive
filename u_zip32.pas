@@ -32,8 +32,7 @@ procedure UpdateZip(const SrcZipFile: string; const rmvlist: array of string); o
 
 procedure UpdateZip(const SrcZipFile: string;
                                   const rmvlist: array of string;
-                                  const newItem: TZipMemoryEntry;
-                                  pw: longint = $ABCD);  overload;
+                                  const newItem: TZipMemoryEntry);overload;
 // update remove items (specified in rmvlist) from zip archive, and
 // append newItem (from memoryStream) to zip archive
 
@@ -526,9 +525,7 @@ end;
 
 procedure UpdateZip(const SrcZipFile : string;
                     const rmvlist: array of string;
-                    const newItem: TZipMemoryEntry;
-                    pw: longint= $ABCD);
-//                                  const newItem: array of TZipMemoryEntry);
+                    const newItem: TZipMemoryEntry); overload;
 var Src, Dst: TFileStream;
     TempZipper: TZipper;
     TempZipStream: TMemoryStream;
@@ -566,10 +563,8 @@ begin
               begin
                 newItem.Stream.Position := 0;
                 CleanName := NormalizePath(newItem.FileName);
-                if pw <>0 then XorStream(newitem.Stream, pw);
                 TempZipper.Entries.AddFileEntry(newItem.Stream, CleanName);
               end;
-    //            end;
             TempZipper.SaveToStream(TempZipStream);
           finally
             TempZipper.Free;
@@ -654,8 +649,7 @@ begin
     end;
   finally
     Src.Free;
-    tempZipStream := nil
-   // TempZipStream.Free;
+    TempZipStream.Free;
   end;
   bak := ChangeFileExt(srcZipFile, '.~');  // FormatDateTime('hhmmnn', now);
   DeleteFile(bak);
