@@ -32,7 +32,8 @@ procedure UpdateZip(const SrcZipFile: string; const rmvlist: array of string); o
 
 procedure UpdateZip(const SrcZipFile: string;
                                   const rmvlist: array of string;
-                                  const newItem: TZipMemoryEntry);  overload;
+                                  const newItem: TZipMemoryEntry;
+                                  pw: longint = $ABCD);  overload;
 // update remove items (specified in rmvlist) from zip archive, and
 // append newItem (from memoryStream) to zip archive
 
@@ -42,8 +43,8 @@ function ZipItemNames(ZipNam: TFilename): string; //return archive file ID of a 
 
 procedure XorStream(AStream: TMemoryStream; key: longint = $ABCD);
 // simple encryption for a stream,
-//  1. encrypt: call xorStream before Saving Zipper.Entries.AddFile(...);
-//  2. decrypt: call xorStream after TUzip32.Extrqct2Stream(...)
+//  To encrypt: call xorStream before  Zipper.Entries.AddFileEntry(()
+//  To decrypt: call Tuzip32.Extract2Stream  then xorStream  that output stream
 
 implementation
 
@@ -525,7 +526,8 @@ end;
 
 procedure UpdateZip(const SrcZipFile : string;
                     const rmvlist: array of string;
-                    const newItem: TZipMemoryEntry);
+                    const newItem: TZipMemoryEntry;
+                    pw: longint= $ABCD);
 //                                  const newItem: array of TZipMemoryEntry);
 var Src, Dst: TFileStream;
     TempZipper: TZipper;
@@ -548,26 +550,31 @@ begin
   TempZipStream := nil;
   KeptEntries := nil;
   KeptCount := 0;
-
 // Compress newItem.stream into a in-memory ZIP stream
-  if Assigned(newItem.Stream)  then
+  if Assigned(newItem.Stream) then
     begin
-      TempZipStream := TMemoryStream.Create;
-      TempZipper := TZipper.Create;
-      try
-        //for ii := Low(newItem) to High(newItem) do
-          //begin
-        if Assigned(newItem.Stream) then
-          begin
-            newItem.Stream.Position := 0;
-            CleanName := NormalizePath(newItem.FileName);
-            TempZipper.Entries.AddFileEntry(newItem.Stream, CleanName);
+      if Pos('_.', ExtractFileName(SrcZipFile)) > 0 then
+        TempZipStream := newItem.Stream   //newItem is xored zipstream
+      else // new item is a plain memory stream
+        begin
+          TempZipStream := TMemoryStream.Create;
+          TempZipper := TZipper.Create;
+          try
+            //for ii := Low(newItem) to High(newItem) do
+              //begin
+            if Assigned(newItem.Stream) then
+              begin
+                newItem.Stream.Position := 0;
+                CleanName := NormalizePath(newItem.FileName);
+                if pw <>0 then XorStream(newitem.Stream, pw);
+                TempZipper.Entries.AddFileEntry(newItem.Stream, CleanName);
+              end;
+    //            end;
+            TempZipper.SaveToStream(TempZipStream);
+          finally
+            TempZipper.Free;
           end;
-//            end;
-        TempZipper.SaveToStream(TempZipStream);
-      finally
-        TempZipper.Free;
-      end;
+        end;
     end;
   Src := TFileStream.Create(SrcZipFile, fmOpenRead or fmShareDenyWrite);
   try
@@ -647,7 +654,8 @@ begin
     end;
   finally
     Src.Free;
-    TempZipStream.Free;
+    tempZipStream := nil
+   // TempZipStream.Free;
   end;
   bak := ChangeFileExt(srcZipFile, '.~');  // FormatDateTime('hhmmnn', now);
   DeleteFile(bak);
@@ -721,6 +729,7 @@ begin
   kk := AStream.Size *1000 +key;  // preset key,
   SetLength(Akey, keyLen);
   Move(kk, Akey[0], keyLen);
+  AStream.position := 0;
   P := AStream.Memory;
   for ii := 0 to AStream.Size - 1 do
     begin
